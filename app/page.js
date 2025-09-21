@@ -27,6 +27,7 @@ export default function Home() {
     if (savedNotes) setNotes(JSON.parse(savedNotes));
   }, []);
 
+  // Save to localStorage whenever data changes
   useEffect(() => {
     if (videoId) {
       localStorage.setItem('videoId', videoId);
@@ -108,6 +109,16 @@ export default function Home() {
     });
     setNewComment("");
     loadComments();
+  }
+
+  async function deleteComment(commentId) {
+    const r = await fetch(`/api/youtube/deleteComment?commentId=${commentId}`, {
+      method: "DELETE"
+    });
+    
+    if (r.ok || r.status === 204) {
+      loadComments(); // Refresh comments list
+    }
   }
 
   async function loadNotes() {
@@ -249,7 +260,17 @@ export default function Home() {
                     {comments.map((ct) => (
                       <div key={ct.id} className="rounded-md border border-gray-100 p-4 bg-gray-50">
                         <div className="space-y-2">
-                          <div className="font-medium text-sm">{ct.snippet.topLevelComment.snippet.authorDisplayName}</div>
+                          <div className="flex items-start justify-between">
+                            <div className="font-medium text-sm">{ct.snippet.topLevelComment.snippet.authorDisplayName}</div>
+                            {session && (
+                              <button 
+                                onClick={() => deleteComment(ct.snippet.topLevelComment.id)}
+                                className="text-red-600 hover:text-red-800 text-xs px-2 py-1 rounded border border-red-200 hover:bg-red-50"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
                           <p className="text-sm text-gray-700">{ct.snippet.topLevelComment.snippet.textOriginal}</p>
                           <div className="text-xs text-gray-500">{ct.snippet.totalReplyCount} replies</div>
                           <ReplyBlock thread={ct} refresh={loadComments} videoId={videoId} />
